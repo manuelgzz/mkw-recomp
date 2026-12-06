@@ -31,8 +31,13 @@ int vk_guard = -1;
 
 int vk_guard_on_slow(void) {
     const char *e = cfg_get("MKW_GPU_GUARD");
-    int on = e && *e && strcmp(e, "0");
-    if (on) rt_log("vk: MKW_GPU_GUARD: object lifetimes, bind cache and pushed addresses checked before submitting");
+    int explicit_ = e && *e;
+    int on = explicit_ ? strcmp(e, "0") != 0 : 0;
+#if defined(__linux__)
+    if (!explicit_ && vk_ctx() && vk_caps.driver_id == VK_DRIVER_ID_MESA_RADV) on = 1;
+#endif
+    if (on) rt_log("vk: MKW_GPU_GUARD: object lifetimes, bind cache and pushed addresses checked before submitting%s",
+                   explicit_ ? "" : " (default on Linux RADV; MKW_GPU_GUARD=0 disables)");
     __atomic_store_n(&vk_guard, on, __ATOMIC_RELEASE);
     return on;
 }
