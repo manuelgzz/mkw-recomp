@@ -19,8 +19,8 @@ Shortcuts for these flows: [`make help`](../../Makefile) at the repo root.
 Before: `uv run python recomp/gen.py --exefs game/exefs --jobs 8`
 (generates the C; `--out`/`--patches` default to the dump's version).
 
-Needs `clang`, `lld`, `ninja`, `sdl3`, `opus`, `libvpx`, `zstd`, `xxhash`, `vulkan-headers` and the VMA 3.4.0 header (on Arch
-it is only in the AUR):
+Needs `clang`, `lld`, `ninja`, `sdl3`, `opus`, `libvpx`, `zstd`, `xxhash`, Vulkan-Headers 1.4.368 (installed by
+`sysroot.py` for both Linux architectures) and the VMA 3.4.0 header (on Arch it is only in the AUR):
 
 ```sh
 mkdir -p scratchpad/vma && curl -sSfL -o scratchpad/vma/vk_mem_alloc.h \
