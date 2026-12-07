@@ -10,6 +10,9 @@ Besides the sniper files, it adds under build/sysroot/usr/local what the SDK lac
 which links X11, Wayland, PulseAudio, ALSA and libdecor directly (the Steam Runtime brings them, a desktop not always):
 ours loads them at run time, as SDL does by default, and needs only glibc. Every download pinned by sha256.
 
+Both architectures use Khronos' pinned Vulkan-Headers 1.4.368 under usr/local/include: the x86_64 SDK headers are
+older than the Vulkan extension declarations used by the runtime, and Debian 11's AArch64 headers are older still.
+
 AArch64 (--arch aarch64, into build/sysroot-aarch64): Valve publishes no sniper for it, so the same glibc 2.31 comes
 from Debian 11 (bullseye) arm64: the packages of ARM_SEEDS and the libraries and headers they depend on, from the pinned
 archive.debian.org indexes (main, then bullseye-security over it), each .deb checked against its index. Debian 11's
@@ -110,6 +113,7 @@ def unpack_sniper() -> None:
             target = SYSROOT / os.readlink(p).lstrip("/")
             p.unlink()
             p.symlink_to(os.path.relpath(target, p.parent))
+    vulkan_headers()
 
 
 def add_deps() -> None:
@@ -277,6 +281,20 @@ def deb_install(pk: dict[str, dict[str, str]], names: list[str], dst: Path) -> N
     print(f"{len(names)} packages into {dst}")
 
 
+def vulkan_headers() -> None:
+    inc = SYSROOT / "usr/local/include"
+    inc.mkdir(parents=True, exist_ok=True)
+    tmp = DL / "vulkan-headers"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir()
+    with tarfile.open(fetch(*PINS["vulkan-headers"])) as t:
+        t.extractall(tmp, filter="tar")
+    (top,) = tmp.iterdir()
+    for d in ("vulkan", "vk_video"):
+        shutil.copytree(top / "include" / d, inc / d, dirs_exist_ok=True)
+    shutil.rmtree(tmp)
+
+
 def unpack_bullseye() -> None:
     shutil.rmtree(SYSROOT, ignore_errors=True)
     SYSROOT.mkdir(parents=True)
@@ -291,17 +309,7 @@ def unpack_bullseye() -> None:
             target = base / os.readlink(p).lstrip("/")
             p.unlink()
             p.symlink_to(os.path.relpath(target, p.parent))
-    inc = SYSROOT / "usr/local/include"
-    inc.mkdir(parents=True, exist_ok=True)
-    tmp = DL / "vulkan-headers"
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir()
-    with tarfile.open(fetch(*PINS["vulkan-headers"])) as t:
-        t.extractall(tmp, filter="tar")
-    (top,) = tmp.iterdir()
-    for d in ("vulkan", "vk_video"):
-        shutil.copytree(top / "include" / d, inc / d, dirs_exist_ok=True)
-    shutil.rmtree(tmp)
+    vulkan_headers()
     vulkan_stub()
 
 
